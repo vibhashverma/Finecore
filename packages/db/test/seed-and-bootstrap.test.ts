@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { inject } from "vitest";
-import { redactUrls, renderPsqlVariables } from "../src/bootstrap.js";
+import {
+  normalizeManagedUrl,
+  redactUrls,
+  renderPsqlVariables,
+  withCredentials,
+} from "../src/bootstrap.js";
 import { seed } from "../src/seed.js";
 import { app } from "./helpers.js";
 
@@ -48,5 +53,19 @@ describe("bootstrap helpers", () => {
     expect(
       redactUrls("failed: postgres://fincore_owner:s3cr3t@127.0.0.1:5432/fincore?sslmode=disable"),
     ).toBe("failed: postgres://fincore_owner:***@127.0.0.1:5432/fincore?sslmode=disable");
+  });
+
+  it("normalises a Neon-style URL for dbmate and keeps SSL when swapping credentials", () => {
+    const url = normalizeManagedUrl(
+      "postgresql://owner:pw@ep-x-1.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
+    );
+    expect(url).toBe(
+      "postgresql://owner:pw@ep-x-1.ap-southeast-1.aws.neon.tech/neondb?sslmode=require",
+    );
+    expect(withCredentials(url, "fincore_api", "p@ss")).toBe(
+      "postgresql://fincore_api:p%40ss@ep-x-1.ap-southeast-1.aws.neon.tech/neondb?sslmode=require",
+    );
+    expect(normalizeManagedUrl("postgres://u:p@db.example.com/x")).toContain("sslmode=require");
+    expect(normalizeManagedUrl("postgres://u:p@127.0.0.1:5432/x")).not.toContain("sslmode");
   });
 });

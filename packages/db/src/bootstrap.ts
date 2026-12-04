@@ -99,6 +99,19 @@ export function withCredentials(url: string, user: string, password: string): st
   return u.toString();
 }
 
+/**
+ * Normalises a managed-provider URL (e.g. Neon) for both node-postgres and dbmate: drops `channel_binding`
+ * (dbmate's Go driver sends unknown parameters to the server, which rejects them) and defaults to
+ * `sslmode=require` for non-local hosts. Credentials, host and database are unchanged.
+ */
+export function normalizeManagedUrl(url: string): string {
+  const u = new URL(url);
+  u.searchParams.delete("channel_binding");
+  const local = ["localhost", "127.0.0.1", "::1"].includes(u.hostname);
+  if (!local && !u.searchParams.has("sslmode")) u.searchParams.set("sslmode", "require");
+  return u.toString();
+}
+
 export interface ManagedRolePasswords {
   api: string;
   workers?: string | undefined;

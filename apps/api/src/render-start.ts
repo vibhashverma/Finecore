@@ -10,7 +10,12 @@
  * Secrets are read from the environment and never logged.
  */
 import { createHash, createPrivateKey, createPublicKey } from "node:crypto";
-import { bootstrapManagedRoles, migrate, withCredentials } from "@fincore/db/bootstrap";
+import {
+  bootstrapManagedRoles,
+  migrate,
+  normalizeManagedUrl,
+  withCredentials,
+} from "@fincore/db/bootstrap";
 import { seed } from "@fincore/db/seed";
 
 const env = process.env;
@@ -49,7 +54,7 @@ async function main() {
   // Webhooks from the SIMULATED provider are delivered over loopback (no cold-start round trip through the edge).
   env.WEBHOOK_TARGET_URL ??= `http://127.0.0.1:${env.API_PORT}/api/v1/webhooks/payments`;
 
-  const adminUrl = required("DATABASE_ADMIN_URL");
+  const adminUrl = normalizeManagedUrl(required("DATABASE_ADMIN_URL")); // e.g. Neon (sslmode=require)
   const apiPassword = required("FINCORE_API_PASSWORD");
   if (env.RUN_MIGRATIONS === "true") {
     const t0 = Date.now();

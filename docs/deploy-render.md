@@ -1,40 +1,47 @@
 # Deploying FinCore on Render (free demo)
 
-This deploys the whole system for **$0** using `render.yaml` (a Render Blueprint). It's a **demo** deployment: everything is SIMULATED, free services sleep when idle, and the free database expires after 30 days. Decision record: [ADR-015](adr/015-render-free-hosting.md).
+This deploys the whole system for **$0** using `render.yaml` (a Render Blueprint). It's a **demo** deployment: everything is SIMULATED, free services sleep when idle. The database is a free **Neon** Postgres, because Render allows only one free database per account. Decision record: [ADR-015](adr/015-render-free-hosting.md).
 
 ## What gets created
 
 | Render resource                    | What it runs                        | Notes                                                                    |
 | ---------------------------------- | ----------------------------------- | ------------------------------------------------------------------------ |
-| `fincore-db` (Postgres 16, free)   | System of record                    | Expires 30 days after creation (14-day grace to upgrade), 1 GB           |
+| Neon Postgres (free, external)     | System of record                    | Created by you at neon.tech; 0.5 GB, compute sleeps after 5 min idle     |
 | `fincore-vv-analytics` (web, free) | FastAPI analytics                   | Protected by a generated service token                                   |
 | `fincore-vv-api` (web, free)       | Express API **and** the job workers | On every start: role bootstrap → migrations → demo seed (all idempotent) |
 | `fincore-vv-web` (web, free)       | Next.js UI                          | Proxies `/api/*` to the API, so cookies stay same-origin                 |
 
-## Steps (about 15 minutes, mostly build time)
+## Steps (about 20 minutes, mostly build time)
 
-1. Sign in at **dashboard.render.com** with GitHub, and give Render access to the `vibhashverma/Finecore` repo.
-2. Click **New → Blueprint**, pick the repo and the `main` branch. Render reads `render.yaml`.
-3. When asked for **`SEED_DEMO_PASSWORD`**, enter the password the demo users should have. Example: a long random phrase; don't reuse a real password.
-4. Click **Apply**. Render creates the database and builds three Docker images (the first build takes several minutes).
-5. **Check the URLs.** If Render gave a service a subdomain different from its name (e.g. `fincore-vv-api-x1y2.onrender.com`):
+1. **Create the database on Neon.**
+   1. Sign up at **neon.tech** (free plan; GitHub sign-in works).
+   2. Create a project: name `fincore`, Postgres **16**, region **AWS Asia Pacific (Singapore)**.
+   3. On the project dashboard click **Connect**. Turn **Connection pooling OFF** (the host must _not_ contain `-pooler`) and copy the connection string. It looks like `postgresql://neondb_owner:…@ep-….ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require`. Keep it private.
+2. Sign in at **dashboard.render.com** with GitHub, and give Render access to the `vibhashverma/Finecore` repo.
+3. Click **New → Blueprint**, pick the repo and the `main` branch. Render reads `render.yaml`. (If the Blueprint already exists, open it and click **Manual sync** instead.)
+4. When asked, enter:
+   - **`DATABASE_ADMIN_URL`**: the Neon connection string from step 1 (paste it whole; `channel_binding` is removed automatically).
+   - **`SEED_DEMO_PASSWORD`**: the password the demo users should have. Use a long random phrase; don't reuse a real password.
+5. Click **Apply**. Render builds three Docker images (the first build takes several minutes). In the `fincore-vv-api` logs, success looks like `roles bootstrapped and migrations applied`, `SIMULATED demo seed checked`, `api listening`.
+6. **Check the URLs.** If Render gave a service a subdomain different from its name (e.g. `fincore-vv-api-x1y2.onrender.com`):
    - on `fincore-vv-api`, set `ANALYTICS_URL` to the analytics URL;
    - on `fincore-vv-web`, set `API_INTERNAL_URL` to the API URL, then **Manual Deploy → Clear build cache & deploy** (it's baked in at build time).
-6. Open the **web** URL. Sign in as `alice@fincore.test` with your `SEED_DEMO_PASSWORD`. For the 6-digit code, add the SIMULATED secret `JBSWY3DPEHPK3PXP` to any authenticator app (Google Authenticator, Authy…).
+7. Open the **web** URL. Sign in as `alice@fincore.test` with your `SEED_DEMO_PASSWORD`. For the 6-digit code, add the SIMULATED secret `JBSWY3DPEHPK3PXP` to any authenticator app (Google Authenticator, Authy…).
 
 Other demo users: `bob@`, `chandra@`, `support@`, `ops@`, `finance@`, `admin@fincore.test`, with the same password and secret.
 
 ## Free-tier behaviour to expect
 
 - **Cold starts.** After ~15 minutes without traffic, services sleep. The first visit takes up to a minute; the API pings analytics on start so both wake together. A transfer attempted while analytics is still waking fails safely with "temporarily unavailable"; retry after a few seconds.
-- **Database expiry.** The free database expires 30 days after creation; upgrade it within the 14-day grace period or it's deleted.
+- **Database.** Neon's free compute sleeps after 5 minutes idle and wakes in about a second; storage is 0.5 GB and does not expire.
 - **Email and SMS** are MOCK (logged in the API service's logs, never delivered).
 - **Rate limiting** is in-memory (single instance), because there's no Redis.
 
 ## Security notes
 
 - The API never uses the database admin user at runtime. It connects as `fincore_api`, which can't edit the ledger, balances, history or audit log (verified by `pnpm --filter @fincore/api render:simulate`).
-- All secrets are generated by Render (`generateValue`) or entered by you; none are in git.
+- All secrets are generated by Render (`generateValue`) or entered by you (Neon URL, demo password); none are in git.
+- Connections to Neon use TLS (`sslmode=require` is enforced for non-local hosts).
 - HTTPS is provided by Render. The dev-only MFA code endpoint doesn't exist (`APP_ENV=staging`).
 
 ## Verified before pushing

@@ -1,17 +1,10 @@
 # Render Blueprint: FinCore FREE demo (ADR-015). Launch: Render dashboard → New → Blueprint → this repo.
 # All funds, people and cards are SIMULATED. Free services sleep after ~15 min idle (first request takes ~1 min);
-# the free database expires 30 days after creation (14-day grace to upgrade). See docs/deploy-render.md.
+# The database is an EXTERNAL free Neon Postgres (Render allows one free database per account): you paste its
+# direct connection string as DATABASE_ADMIN_URL when applying the Blueprint. See docs/deploy-render.md.
 #
 # Free web services can't RECEIVE private-network traffic, so services talk to each other over public HTTPS URLs.
 # If Render gives a service a different subdomain than its name, update ANALYTICS_URL / API_INTERNAL_URL below.
-
-databases:
-  - name: fincore-db
-    plan: free
-    region: singapore
-    postgresMajorVersion: "16"
-    databaseName: fincore
-    user: fincore_admin
 
 services:
   # FastAPI analytics: Decimal fees, risk scoring, reconciliation (service-token protected).
@@ -52,10 +45,8 @@ services:
         value: staging
       - key: LOG_LEVEL
         value: info
-      - key: DATABASE_ADMIN_URL # provider's default user: owns the schema, runs migrations only
-        fromDatabase:
-          name: fincore-db
-          property: connectionString
+      - key: DATABASE_ADMIN_URL # Neon owner (direct, non-pooled) URL: owns the schema, runs migrations only
+        sync: false
       - key: FINCORE_API_PASSWORD # least-privilege runtime role the API actually uses
         generateValue: true
       - key: FINCORE_ANALYTICS_PASSWORD

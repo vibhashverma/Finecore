@@ -33,7 +33,7 @@ Anything listed here is labelled `SIMULATED`, `MOCK` or `SANDBOX` in code and UI
 ## Render free demo (ADR-015)
 
 - Free services sleep after ~15 min idle; the first request takes up to a minute.
-- The free Postgres expires 30 days after creation (14-day grace to upgrade).
+- The database is an external free Neon Postgres (0.5 GB; compute sleeps after 5 min idle), not Render's, because Render allows one free database per account. Start-up against Neon itself was not tested locally.
 - Email and SMS are logged MOCKs, workers run in the API process, and rate limiting is in-memory.
 - The Docker image builds were not run locally (no Docker); Render builds them.
 
