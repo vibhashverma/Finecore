@@ -63,7 +63,7 @@ services:
           name: fincore-vv-analytics
           envVarKey: ANALYTICS_TOKEN
       - key: ANALYTICS_URL
-        value: https://fincore-vv-analytics.onrender.com
+        value: https://fincore-vv-analytics-3oym.onrender.com
       - key: PAYMENT_PROVIDER
         value: SIMULATOR
       - key: SMTP_URL # MOCK email: logged, never delivered
@@ -90,4 +90,4 @@ services:
       - key: PORT
         value: "3000"
       - key: API_INTERNAL_URL # build arg: baked into Next.js rewrites
-        value: https://fincore-vv-api.onrender.com
+        value: https://fincore-vv-api-3oym.onrender.com
