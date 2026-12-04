@@ -27,6 +27,8 @@ export interface StartOptions {
   dataDir?: string;
   port?: number;
   passwords?: Partial<RolePasswords> & { super?: string };
+  /** A bare cluster: database created, but no FinCore roles or migrations (simulates a fresh managed Postgres). */
+  bare?: boolean;
 }
 
 const DB_NAME = "fincore";
@@ -80,7 +82,8 @@ export async function startFincoreDatabase(options: StartOptions = {}): Promise<
     await cluster.start();
     if (fresh) {
       await cluster.createDatabase(DB_NAME);
-      await bootstrapRoles(connectionUrl(SUPER_USER, pw.super, port, DB_NAME), DB_NAME, pw);
+      if (!options.bare)
+        await bootstrapRoles(connectionUrl(SUPER_USER, pw.super, port, DB_NAME), DB_NAME, pw);
     }
   } catch (err) {
     throw new Error(
@@ -89,7 +92,7 @@ export async function startFincoreDatabase(options: StartOptions = {}): Promise<
   }
 
   const ownerUrl = connectionUrl("fincore_owner", pw.owner, port, DB_NAME);
-  const migrateOutput = await migrate(ownerUrl);
+  const migrateOutput = options.bare ? "" : await migrate(ownerUrl);
 
   return {
     port,

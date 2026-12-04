@@ -11,7 +11,8 @@
     "lint": "eslint src test",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --coverage",
-    "scenario": "tsx scripts/scenarios.ts"
+    "scenario": "tsx scripts/scenarios.ts",
+    "render:simulate": "tsx scripts/simulate-render.ts"
   },
   "dependencies": {
     "@fincore/contracts": "workspace:*",

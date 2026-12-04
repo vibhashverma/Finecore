@@ -65,3 +65,26 @@ export class RecordingNotifier implements Notifier {
     this.smsSent.push(toUserId);
   }
 }
+
+/**
+ * MOCK email + SMS for hosting without an SMTP sandbox (SMTP_URL=log://, e.g. Render free tier).
+ * Logs a redacted line per message; nothing is delivered.
+ */
+export class LogNotifier implements Notifier {
+  constructor(private readonly logger: Logger) {}
+
+  async email(to: string, subject: string, _text: string, messageKey: string) {
+    const domain = to.split("@")[1] ?? "";
+    this.logger.info(
+      { channel: "email", mock: true, to_domain: domain, subject, message_key: messageKey },
+      "MOCK email (not delivered)",
+    );
+  }
+
+  async sms(toUserId: string, text: string) {
+    this.logger.info(
+      { channel: "sms", mock: true, user_id_hash: toUserId.slice(0, 8), length: text.length },
+      "MOCK SMS sent",
+    );
+  }
+}

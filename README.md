@@ -85,19 +85,19 @@ Branch from `main`. Commits follow [Conventional Commits](https://www.convention
 
 ## Documentation map
 
-| Topic                        | Where                                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------------------ |
-| Architecture, data flow, ERD | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PLAN.md](docs/PLAN.md)                 |
-| API guide and OpenAPI        | [docs/API.md](docs/API.md), `/api/v1/openapi.json`, `/api/docs`, [postman/](postman/)      |
-| Decisions                    | [docs/adr/](docs/adr/README.md) (ADR-001 to ADR-014)                                       |
-| Per-assessment docs          | [docs/assessments/](docs/assessments/) (01–15)                                             |
-| Test matrix                  | [docs/TEST_MATRIX.md](docs/TEST_MATRIX.md)                                                 |
-| Security (OWASP)             | [docs/SECURITY.md](docs/SECURITY.md)                                                       |
-| Runbooks and postmortems     | [docs/runbooks/](docs/runbooks/README.md), [docs/postmortems/](docs/postmortems/README.md) |
-| Deployment                   | [infra/deploy/README.md](infra/deploy/README.md)                                           |
-| Limitations and mocks        | [docs/LIMITATIONS.md](docs/LIMITATIONS.md)                                                 |
-| Review preparation           | [docs/REVIEW_PREP.md](docs/REVIEW_PREP.md)                                                 |
-| Evidence                     | [evidence/](evidence/)                                                                     |
+| Topic                        | Where                                                                                                            |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Architecture, data flow, ERD | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/PLAN.md](docs/PLAN.md)                                       |
+| API guide and OpenAPI        | [docs/API.md](docs/API.md), `/api/v1/openapi.json`, `/api/docs`, [postman/](postman/)                            |
+| Decisions                    | [docs/adr/](docs/adr/README.md) (ADR-001 to ADR-014)                                                             |
+| Per-assessment docs          | [docs/assessments/](docs/assessments/) (01–15)                                                                   |
+| Test matrix                  | [docs/TEST_MATRIX.md](docs/TEST_MATRIX.md)                                                                       |
+| Security (OWASP)             | [docs/SECURITY.md](docs/SECURITY.md)                                                                             |
+| Runbooks and postmortems     | [docs/runbooks/](docs/runbooks/README.md), [docs/postmortems/](docs/postmortems/README.md)                       |
+| Deployment                   | Free demo: [docs/deploy-render.md](docs/deploy-render.md) · VM: [infra/deploy/README.md](infra/deploy/README.md) |
+| Limitations and mocks        | [docs/LIMITATIONS.md](docs/LIMITATIONS.md)                                                                       |
+| Review preparation           | [docs/REVIEW_PREP.md](docs/REVIEW_PREP.md)                                                                       |
+| Evidence                     | [evidence/](evidence/)                                                                                           |
 
 ## Run everything locally without Docker
 

@@ -30,6 +30,13 @@ Anything listed here is labelled `SIMULATED`, `MOCK` or `SANDBOX` in code and UI
 | Caddy runs as root; images use some floating tags           | Harden with non-root Caddy and digest pinning                                                                                                                            |
 | Database passwords are passed as env vars in Compose        | Move to Docker secrets or `_FILE` variables                                                                                                                              |
 
+## Render free demo (ADR-015)
+
+- Free services sleep after ~15 min idle; the first request takes up to a minute.
+- The free Postgres expires 30 days after creation (14-day grace to upgrade).
+- Email and SMS are logged MOCKs, workers run in the API process, and rate limiting is in-memory.
+- The Docker image builds were not run locally (no Docker); Render builds them.
+
 ## Design trade-offs accepted
 
 - `state_transitions.entity_id` and `transactions.reference_id` are polymorphic, so they have no foreign key (ADR-007).

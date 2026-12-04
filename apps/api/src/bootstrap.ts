@@ -5,7 +5,7 @@ import { loadKeys } from "./auth/tokens.js";
 import { loadConfig, type Config } from "./config.js";
 import type { Deps } from "./deps.js";
 import { HttpAnalyticsClient } from "./integrations/analytics.js";
-import { SandboxNotifier } from "./integrations/notifier.js";
+import { LogNotifier, SandboxNotifier } from "./integrations/notifier.js";
 import {
   httpDeliver,
   SimulatedProvider,
@@ -62,7 +62,9 @@ export async function buildDeps(service: "api" | "workers", env: NodeJS.ProcessE
     limiter,
     analytics: new HttpAnalyticsClient(config.ANALYTICS_URL, config.ANALYTICS_TOKEN),
     provider,
-    notifier: new SandboxNotifier(config.SMTP_URL, config.MAIL_FROM, logger),
+    notifier: config.SMTP_URL.startsWith("log:")
+      ? new LogNotifier(logger)
+      : new SandboxNotifier(config.SMTP_URL, config.MAIL_FROM, logger),
     readinessChecks: {
       postgres: async () => {
         await db.query("SELECT 1");

@@ -90,3 +90,66 @@ export function connectionUrl(
 ): string {
   return `postgres://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:${port}/${db}?sslmode=disable`;
 }
+
+/** Returns `url` with its user and password replaced (same host, port, database and query). */
+export function withCredentials(url: string, user: string, password: string): string {
+  const u = new URL(url);
+  u.username = encodeURIComponent(user);
+  u.password = encodeURIComponent(password);
+  return u.toString();
+}
+
+export interface ManagedRolePasswords {
+  api: string;
+  workers?: string | undefined;
+  analytics: string;
+}
+
+/**
+ * Role bootstrap for MANAGED Postgres without superuser (e.g. Render, ADR-015). Run as the provider's default
+ * user, which owns the database and has CREATEROLE: that user becomes the schema owner (it runs migrations),
+ * and the same least-privilege runtime roles as db/bootstrap/roles.sql are created. Idempotent: on re-runs the
+ * passwords are re-synced from the environment.
+ */
+export async function bootstrapManagedRoles(
+  adminUrl: string,
+  pw: ManagedRolePasswords,
+): Promise<void> {
+  const client = new pg.Client({ connectionString: adminUrl });
+  await client.connect();
+  try {
+    const exists = async (role: string) =>
+      (await client.query(`SELECT 1 FROM pg_roles WHERE rolname = $1`, [role])).rowCount === 1;
+    for (const group of ["fincore_app", "fincore_analytics_ro"]) {
+      if (!(await exists(group))) await client.query(`CREATE ROLE ${quoteIdent(group)} NOLOGIN`);
+    }
+    const logins: Array<[string, string | undefined, string]> = [
+      ["fincore_api", pw.api, "fincore_app"],
+      ["fincore_workers", pw.workers, "fincore_app"],
+      ["fincore_analytics", pw.analytics, "fincore_analytics_ro"],
+    ];
+    for (const [role, password, group] of logins) {
+      if (!password) continue;
+      if (await exists(role)) {
+        await client.query(
+          `ALTER ROLE ${quoteIdent(role)} WITH LOGIN PASSWORD ${quoteLiteral(password)}`,
+        );
+      } else {
+        await client.query(
+          `CREATE ROLE ${quoteIdent(role)} LOGIN PASSWORD ${quoteLiteral(password)} IN ROLE ${quoteIdent(group)}`,
+        );
+      }
+    }
+    await client.query(`ALTER ROLE fincore_api SET statement_timeout = '10s'`);
+    await client.query(`ALTER ROLE fincore_api SET idle_in_transaction_session_timeout = '30s'`);
+    await client.query(`ALTER ROLE fincore_analytics SET default_transaction_read_only = on`);
+    const db = (await client.query<{ db: string }>(`SELECT current_database() AS db`)).rows[0]
+      ?.db as string;
+    await client.query(`REVOKE ALL ON DATABASE ${quoteIdent(db)} FROM PUBLIC`);
+    await client.query(
+      `GRANT CONNECT ON DATABASE ${quoteIdent(db)} TO fincore_app, fincore_analytics_ro`,
+    );
+  } finally {
+    await client.end();
+  }
+}

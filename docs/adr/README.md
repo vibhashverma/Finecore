@@ -18,3 +18,4 @@ Format: Context → Options → Decision → Consequences. Status is one of `Pro
 | [012](012-risk-scoring-model.md)               | Explainable rule-based risk scoring                                    | Accepted |
 | [013](013-hosting.md)                          | Hosting (single hardened VM + Compose + Caddy)                         | Accepted |
 | [014](014-backup-strategy.md)                  | Encrypted backups and timed restore drills                             | Accepted |
+| [015](015-render-free-hosting.md)              | Demo hosting on Render free tier                                       | Accepted |

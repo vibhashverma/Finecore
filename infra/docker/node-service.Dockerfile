@@ -25,6 +25,9 @@ ENV NODE_ENV=production
 RUN apk add --no-cache tini
 WORKDIR /app
 COPY --from=build --chown=root:root /out ./
+# SQL migrations ship with the image so managed hosting (Render) can migrate on start-up (ADR-015).
+COPY --from=build --chown=root:root /repo/db ./db
+ENV MIGRATIONS_DIR=/app/db/migrations
 # Run as the unprivileged built-in "node" user (uid 1000). App files are root-owned, so they're read-only to it.
 USER node
 # tini is PID 1: it forwards SIGTERM so graceful shutdown works, and it reaps zombies.

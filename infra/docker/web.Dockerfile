@@ -8,6 +8,9 @@ RUN corepack enable && corepack prepare pnpm@10.34.9 --activate
 WORKDIR /repo
 
 FROM base AS build
+# Next.js bakes rewrites in at build time: where /api/* is proxied to (Render passes env vars as build args).
+ARG API_INTERNAL_URL=http://api:4000
+ENV API_INTERNAL_URL=${API_INTERNAL_URL}
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm fetch
 COPY . .

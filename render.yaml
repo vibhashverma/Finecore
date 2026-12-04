@@ -1,0 +1,102 @@
+# Render Blueprint: FinCore FREE demo (ADR-015). Launch: Render dashboard → New → Blueprint → this repo.
+# All funds, people and cards are SIMULATED. Free services sleep after ~15 min idle (first request takes ~1 min);
+# the free database expires 30 days after creation (14-day grace to upgrade). See docs/deploy-render.md.
+#
+# Free web services can't RECEIVE private-network traffic, so services talk to each other over public HTTPS URLs.
+# If Render gives a service a different subdomain than its name, update ANALYTICS_URL / API_INTERNAL_URL below.
+
+databases:
+  - name: fincore-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
+    databaseName: fincore
+    user: fincore_admin
+
+services:
+  # FastAPI analytics: Decimal fees, risk scoring, reconciliation (service-token protected).
+  - type: web
+    name: fincore-vv-analytics
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./infra/docker/analytics.Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: ANALYTICS_APP_ENV
+        value: staging
+      - key: ANALYTICS_LOG_LEVEL
+        value: INFO
+      - key: ANALYTICS_TOKEN
+        generateValue: true
+
+  # Express API + in-process job workers. On start: role bootstrap → migrations → SIMULATED demo seed → serve.
+  - type: web
+    name: fincore-vv-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./infra/docker/node-service.Dockerfile
+    dockerContext: .
+    dockerCommand: node --enable-source-maps dist/render-start.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP # Docker build arg: which workspace app to build
+        value: api
+      - key: PORT
+        value: "4000"
+      - key: APP_ENV
+        value: staging
+      - key: LOG_LEVEL
+        value: info
+      - key: DATABASE_ADMIN_URL # provider's default user: owns the schema, runs migrations only
+        fromDatabase:
+          name: fincore-db
+          property: connectionString
+      - key: FINCORE_API_PASSWORD # least-privilege runtime role the API actually uses
+        generateValue: true
+      - key: FINCORE_ANALYTICS_PASSWORD
+        generateValue: true
+      - key: JWT_KEY_SEED # stable Ed25519 JWT keys derived at start-up
+        generateValue: true
+      - key: MFA_ENC_SECRET # stable AES-256 key for TOTP secrets derived at start-up
+        generateValue: true
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: ANALYTICS_TOKEN
+        fromService:
+          type: web
+          name: fincore-vv-analytics
+          envVarKey: ANALYTICS_TOKEN
+      - key: ANALYTICS_URL
+        value: https://fincore-vv-analytics.onrender.com
+      - key: PAYMENT_PROVIDER
+        value: SIMULATOR
+      - key: SMTP_URL # MOCK email: logged, never delivered
+        value: log://
+      - key: RUN_MIGRATIONS
+        value: "true"
+      - key: RUN_WORKERS
+        value: "true"
+      - key: SEED_DEMO
+        value: "true"
+      - key: SEED_DEMO_PASSWORD # you choose it when creating the Blueprint
+        sync: false
+
+  # Next.js UI; proxies /api/* to the API so cookies stay same-origin.
+  - type: web
+    name: fincore-vv-web
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./infra/docker/web.Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: API_INTERNAL_URL # build arg: baked into Next.js rewrites
+        value: https://fincore-vv-api.onrender.com
