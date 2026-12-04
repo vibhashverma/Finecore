@@ -4,6 +4,14 @@ A **SIMULATED** digital wallet, double-entry ledger and payment processing platf
 
 > ⚠️ No real money, cards, bank credentials or personal data are used anywhere. All data is synthetic, and every third-party integration runs in sandbox/test mode. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
+## Live demo
+
+**https://fincore-vv-web-3oym.onrender.com**: a SIMULATED deployment on Render's free tier, using a free Neon Postgres ([how it's deployed](docs/deploy-render.md), [ADR-015](docs/adr/015-render-free-hosting.md)).
+
+- **First visit can take up to a minute.** Free services sleep after about 15 minutes idle.
+- **Sign in** as `alice@fincore.test` (or `bob@`, `chandra@`, `support@`, `ops@`, `finance@`, `admin@fincore.test`). The demo password is shared separately. For the 6-digit code, add the SIMULATED TOTP secret `JBSWY3DPEHPK3PXP` to any authenticator app.
+- Email and SMS are MOCKs: they appear only in the API logs.
+
 | Layer                | Tech                                              |
 | -------------------- | ------------------------------------------------- |
 | UI                   | Next.js (App Router), React, TypeScript, Tailwind |
