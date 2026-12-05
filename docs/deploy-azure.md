@@ -1,0 +1,54 @@
+# Deploying FinCore on Azure (Container Apps)
+
+A SIMULATED demo on an Azure for Students subscription, created from the Azure CLI. Decision record: [ADR-016](adr/016-azure-container-apps.md).
+
+**Live:** **WEB_URL**
+
+## What runs where
+
+| Resource                             | Region              | Notes                                                                       |
+| ------------------------------------ | ------------------- | --------------------------------------------------------------------------- |
+| Resource group `fincore-rg`          | Central India       | Everything below is in it                                                   |
+| Container Apps env `fincore-env`     | Central India       | Consumption plan; apps scale to zero                                        |
+| `fincore-web` (public)               | Central India       | Next.js UI; proxies `/api/*` to `http://fincore-api`                        |
+| `fincore-api` (internal only)        | Central India       | Express API + in-process job workers; start-up runs roles, migrations, seed |
+| `fincore-analytics` (internal only)  | Central India       | FastAPI analytics, service-token protected                                  |
+| Container registry `fincorevv708d1`  | Central India       | Basic SKU; images pushed by GitHub Actions (OIDC)                           |
+| Postgres Flexible `fincore-db-708d1` | South India Central | PostgreSQL 16, B1ms; firewall allows Azure services only; TLS required      |
+
+## Secrets
+
+All secrets live in `~/.fincore/azure.env` on the deploying PC, **never in git**:
+
+- `PG_ADMIN_PASSWORD`, `FINCORE_API_PASSWORD`, `FINCORE_ANALYTICS_PASSWORD`
+- `JWT_KEY_SEED`, `MFA_ENC_SECRET`, `WEBHOOK_SECRET`, `ANALYTICS_TOKEN`
+- `SEED_DEMO_PASSWORD`
+
+Plus non-secret names: `RG`, `ACR`, `PG`, `PG_ADMIN`. They are passed to Container Apps as secrets (`secretref:`).
+
+## Releasing a new version
+
+1. Push to `main`. [`azure-images.yml`](../.github/workflows/azure-images.yml) builds `fincore-{api,web,analytics}` and tags them with the commit SHA and `latest`.
+2. Run `./infra/azure/deploy-containerapps.ps1 -Tag <commit-sha>` from the repo root (after `az login`). It creates or updates all three apps.
+
+## Recreating from scratch (summary of what was run)
+
+1. `az group create -n fincore-rg -l centralindia`, then ACR Basic and `az containerapp env create --logs-destination none`.
+2. Create the Postgres Flexible Server (B1ms, v16, `--public-access 0.0.0.0`) in `indiasouthcentral`, and set `azure.extensions=CITEXT,PGCRYPTO`.
+3. As the admin user, run `CREATE DATABASE fincore` so the admin owns it (needed for migrations on PostgreSQL 15+).
+4. Set up the Entra app `fincore-github-acr-push`:
+   - a federated credential `repo:vibhashverma/Finecore:ref:refs/heads/main`;
+   - **AcrPush** on the registry.
+
+   This step needs an MFA sign-in (security defaults).
+
+5. Push to `main` so the images build, then run the deploy script.
+
+## Behaviour to expect
+
+- **Cold start.** After idle time, apps scale to zero; the first request takes about 20–40 seconds.
+- **Workers.** Job workers run only while the API has a running replica.
+- **Mocks.** Email and SMS are MOCK (logged only). Rate limiting is in-memory (one replica).
+- **Cost.** About $20/month of student credit: ACR Basic about $5 and Postgres B1ms about $15. Container Apps is within the free grant at demo traffic.
+  - To stop all charges: `az group delete -n fincore-rg`.
+  - Also remove the Entra app `fincore-github-acr-push`.

@@ -19,3 +19,4 @@ Format: Context → Options → Decision → Consequences. Status is one of `Pro
 | [013](013-hosting.md)                          | Hosting (single hardened VM + Compose + Caddy)                         | Accepted |
 | [014](014-backup-strategy.md)                  | Encrypted backups and timed restore drills                             | Accepted |
 | [015](015-render-free-hosting.md)              | Demo hosting on Render free tier                                       | Accepted |
+| [016](016-azure-container-apps.md)             | Demo hosting on Azure Container Apps                                   | Accepted |

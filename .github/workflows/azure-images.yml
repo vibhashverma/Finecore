@@ -1,7 +1,8 @@
 # Builds FinCore's images for the Azure Container Apps demo (ADR-016) and pushes them to Azure Container Registry.
 # Azure blocks ACR cloud builds (ACR Tasks) on student subscriptions, so GitHub builds them instead.
 # Auth is OIDC (no stored secrets): the Entra app below may only push to this registry, and only from refs/heads/main.
-# The IDs are identifiers, not secrets.
+# The IDs are identifiers, not secrets. GitHub presents the immutable-ID subject
+# repo:vibhashverma@272469251/Finecore@1474816838:ref:refs/heads/main, which the federated credential matches.
 name: azure-images
 
 on:

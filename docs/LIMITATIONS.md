@@ -37,6 +37,12 @@ Anything listed here is labelled `SIMULATED`, `MOCK` or `SANDBOX` in code and UI
 - Email and SMS are logged MOCKs, workers run in the API process, and rate limiting is in-memory.
 - The Docker image builds were not run locally (no Docker); Render builds them.
 
+## Azure Container Apps demo (ADR-016)
+
+- Apps scale to zero; the first request after idle takes about 20–40 seconds, and job workers run only while the API has a replica.
+- Images are built by GitHub Actions, not Azure (ACR Tasks is blocked on student subscriptions), and the app and database are in different regions (Central India / South India Central).
+- Uses student credit (about $20/month: ACR Basic + Postgres B1ms).
+
 ## Design trade-offs accepted
 
 - `state_transitions.entity_id` and `transactions.reference_id` are polymorphic, so they have no foreign key (ADR-007).
