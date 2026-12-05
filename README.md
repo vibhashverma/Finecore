@@ -6,9 +6,14 @@ A **SIMULATED** digital wallet, double-entry ledger and payment processing platf
 
 ## Live demo
 
-**https://fincore-vv-web-3oym.onrender.com**: a SIMULATED deployment on Render's free tier, using a free Neon Postgres ([how it's deployed](docs/deploy-render.md), [ADR-015](docs/adr/015-render-free-hosting.md)).
+Two SIMULATED deployments of the same code:
 
-- **First visit can take up to a minute.** Free services sleep after about 15 minutes idle.
+| Where                                                 | URL                                                                           | How it's deployed                                                                              |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Microsoft Azure** (Container Apps + Azure Postgres) | **https://fincore-web.calmfield-636c2892.centralindia.azurecontainerapps.io** | [docs/deploy-azure.md](docs/deploy-azure.md), [ADR-016](docs/adr/016-azure-container-apps.md)  |
+| **Render** (free tier + Neon Postgres)                | **https://fincore-vv-web-3oym.onrender.com**                                  | [docs/deploy-render.md](docs/deploy-render.md), [ADR-015](docs/adr/015-render-free-hosting.md) |
+
+- **First visit can be slow** (up to a minute): idle services sleep or scale to zero.
 - **Sign in** as `alice@fincore.test` (or `bob@`, `chandra@`, `support@`, `ops@`, `finance@`, `admin@fincore.test`). The demo password is shared separately. For the 6-digit code, add the SIMULATED TOTP secret `JBSWY3DPEHPK3PXP` to any authenticator app.
 - Email and SMS are MOCKs: they appear only in the API logs.
 

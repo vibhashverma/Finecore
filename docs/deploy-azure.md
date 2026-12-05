@@ -2,7 +2,7 @@
 
 A SIMULATED demo on an Azure for Students subscription, created from the Azure CLI. Decision record: [ADR-016](adr/016-azure-container-apps.md).
 
-**Live:** **WEB_URL**
+**Live:** https://fincore-web.calmfield-636c2892.centralindia.azurecontainerapps.io
 
 ## What runs where
 
@@ -52,3 +52,18 @@ Plus non-secret names: `RG`, `ACR`, `PG`, `PG_ADMIN`. They are passed to Contain
 - **Cost.** About $20/month of student credit: ACR Basic about $5 and Postgres B1ms about $15. Container Apps is within the free grant at demo traffic.
   - To stop all charges: `az group delete -n fincore-rg`.
   - Also remove the Entra app `fincore-github-acr-push`.
+
+## Verified after deploying (2026-12-06)
+
+The start-up database steps were first run from the dev PC against the new server: all 13 migrations applied. Then these checks ran end to end through the public web URL (web → internal API → Azure Postgres / internal analytics):
+
+| Check                                           | Result                                                           |
+| ----------------------------------------------- | ---------------------------------------------------------------- |
+| API start-up (role bootstrap, migrations, seed) | ✅ Ready, 0 restarts                                             |
+| `/healthz`, `/login`                            | ✅ 200                                                           |
+| Wrong password                                  | ✅ 401                                                           |
+| Password + TOTP login                           | ✅ Session with CUSTOMER role                                    |
+| Seeded wallets and balances                     | ✅ USD 1,000.00 and INR 50,000.00                                |
+| Step-up reauth + add beneficiary                | ✅ 200 / 201                                                     |
+| Rs 1.00 transfer (fee from internal analytics)  | ✅ POSTED, fee Rs 1.00; balance 50,000.00 → 49,998.00            |
+| Amount sent as a JSON number                    | ✅ Rejected (400): money is only accepted as a minor-unit string |
