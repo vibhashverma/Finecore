@@ -6,15 +6,18 @@ A **SIMULATED** digital wallet, double-entry ledger and payment processing platf
 
 ## Live demo
 
-Two SIMULATED deployments of the same code:
+**https://fincore-web.calmfield-636c2892.centralindia.azurecontainerapps.io**: a SIMULATED deployment on Microsoft Azure (Container Apps + Azure Postgres). See [docs/deploy-azure.md](docs/deploy-azure.md) and [ADR-016](docs/adr/016-azure-container-apps.md).
 
-| Where                                                 | URL                                                                           | How it's deployed                                                                              |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| **Microsoft Azure** (Container Apps + Azure Postgres) | **https://fincore-web.calmfield-636c2892.centralindia.azurecontainerapps.io** | [docs/deploy-azure.md](docs/deploy-azure.md), [ADR-016](docs/adr/016-azure-container-apps.md)  |
-| **Render** (free tier + Neon Postgres)                | **https://fincore-vv-web-3oym.onrender.com**                                  | [docs/deploy-render.md](docs/deploy-render.md), [ADR-015](docs/adr/015-render-free-hosting.md) |
+**Demo login (SIMULATED account, no real data):**
 
-- **First visit can be slow** (up to a minute): idle services sleep or scale to zero.
-- **Sign in** as `alice@fincore.test` (or `bob@`, `chandra@`, `support@`, `ops@`, `finance@`, `admin@fincore.test`). The demo password is shared separately. For the 6-digit code, add the SIMULATED TOTP secret `JBSWY3DPEHPK3PXP` to any authenticator app.
+| Field        | Value                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Email        | `alice@fincore.test`                                                                                                                              |
+| Password     | `FinCore-Azure-8ZXBTFAj`                                                                                                                          |
+| 6-digit code | Add the secret key `JBSWY3DPEHPK3PXP` to any authenticator app (Google Authenticator, Microsoft Authenticator, Authy) and enter the code it shows |
+
+- **First visit can be slow** (20–40 seconds): idle services scale to zero.
+- Other demo users (`bob@`, `chandra@`, `support@`, `ops@`, `finance@`, `admin@fincore.test`) use the same password and key.
 - Email and SMS are MOCKs: they appear only in the API logs.
 
 | Layer                | Tech                                              |
