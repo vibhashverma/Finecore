@@ -6,7 +6,7 @@
   Reads names and secrets from a local env file that is never committed (default: ~/.fincore/azure.env; keys are listed
   in docs/deploy-azure.md). Images are built by .github/workflows/azure-images.yml and pulled from ACR with each app's
   managed identity. Only the web app is public; api and analytics have internal ingress (reachable only inside the
-  Container Apps environment). Secrets are passed as Container Apps secrets and never printed.
+  Container Apps environment, over HTTPS). Secrets are passed as Container Apps secrets and never printed.
 
 .EXAMPLE
   ./infra/azure/deploy-containerapps.ps1 -Tag latest
@@ -28,10 +28,16 @@ foreach ($k in "RG", "ACR", "PG", "PG_ADMIN", "PG_ADMIN_PASSWORD", "FINCORE_API_
   if (-not $E[$k]) { throw "missing $k in $EnvFile" }
 }
 $registry = "$($E.ACR).azurecr.io"
+# Express environments don't allow plain HTTP between apps: use the internal HTTPS FQDNs.
+$domain = & $az containerapp env show -g $E.RG -n $Environment --query properties.defaultDomain -o tsv
 $adminUrl = "postgres://$($E.PG_ADMIN):$([uri]::EscapeDataString($E.PG_ADMIN_PASSWORD))@$($E.PG).postgres.database.azure.com:5432/fincore?sslmode=require"
 
 function Invoke-Az { & $az @args; if ($LASTEXITCODE -ne 0) { throw "az $($args[0..2] -join ' ') failed" } }
-function Test-App([string]$name) { & $az containerapp show -g $E.RG -n $name --query name -o tsv 2>$null; return $LASTEXITCODE -eq 0 }
+function Test-App([string]$name) {
+  # List instead of show: a missing app is not an error (PowerShell 5.1 turns native stderr into terminating errors).
+  $names = @(& $az containerapp list -g $E.RG --query "[].name" -o tsv)
+  return $names -contains $name
+}
 
 function Deploy-App {
   param([string]$Name, [string]$Image, [int]$Port, [string]$Ingress, [hashtable]$Secrets, [string[]]$EnvVars,
@@ -48,7 +54,6 @@ function Deploy-App {
     $create = @("containerapp", "create", "-g", $E.RG, "-n", $Name, "--environment", $Environment, "--image", $Image,
       "--registry-server", $registry, "--registry-identity", "system", "--ingress", $Ingress, "--target-port", "$Port",
       "--cpu", $Cpu, "--memory", $Memory, "--min-replicas", "0", "--max-replicas", "1", "--tags", "project=fincore")
-    if ($Ingress -eq "internal") { $create += "--allow-insecure" }
     if ($secretArgs.Count) { $create += @("--secrets") + $secretArgs }
     $create += @("--env-vars") + $EnvVars
     if ($StartArgs.Count) { $create += @("--args") + $StartArgs }
@@ -72,13 +77,13 @@ Deploy-App -Name "fincore-api" -Image "$registry/fincore-api:$Tag" -Port 4000 -I
     "analytics-token" = $E.ANALYTICS_TOKEN; "seed-demo-password" = $E.SEED_DEMO_PASSWORD
   } `
   -EnvVars @("PORT=4000", "APP_ENV=staging", "LOG_LEVEL=info", "PAYMENT_PROVIDER=SIMULATOR", "SMTP_URL=log://",
-    "ANALYTICS_URL=http://fincore-analytics", "RUN_MIGRATIONS=true", "RUN_WORKERS=true", "SEED_DEMO=true",
+    "ANALYTICS_URL=https://fincore-analytics.internal.$domain", "RUN_MIGRATIONS=true", "RUN_WORKERS=true", "SEED_DEMO=true",
     "DATABASE_ADMIN_URL=secretref:database-admin-url", "FINCORE_API_PASSWORD=secretref:fincore-api-password",
     "FINCORE_ANALYTICS_PASSWORD=secretref:fincore-analytics-password", "JWT_KEY_SEED=secretref:jwt-key-seed",
     "MFA_ENC_SECRET=secretref:mfa-enc-secret", "WEBHOOK_SECRET=secretref:webhook-secret",
     "ANALYTICS_TOKEN=secretref:analytics-token", "SEED_DEMO_PASSWORD=secretref:seed-demo-password")
 
-# Web (public): Next.js UI; proxies /api/* to http://fincore-api (baked in at image build time).
+# Web (public): Next.js UI; proxies /api/* to the API's internal FQDN (baked in at image build time).
 Deploy-App -Name "fincore-web" -Image "$registry/fincore-web:$Tag" -Port 3000 -Ingress external `
   -Secrets @{} -EnvVars @("PORT=3000")
 
