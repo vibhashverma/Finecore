@@ -9,8 +9,8 @@ A SIMULATED demo on an Azure for Students subscription, created from the Azure C
 | Resource                             | Region              | Notes                                                                       |
 | ------------------------------------ | ------------------- | --------------------------------------------------------------------------- |
 | Resource group `fincore-rg`          | Central India       | Everything below is in it                                                   |
-| Container Apps env `fincore-env`     | Central India       | Consumption plan; apps scale to zero                                        |
-| `fincore-web` (public)               | Central India       | Next.js UI; proxies `/api/*` to `http://fincore-api`                        |
+| Container Apps env `fincore-cae`     | Central India       | Consumption plan; apps scale to zero                                        |
+| `fincore-web` (public)               | Central India       | Next.js UI; proxies `/api/*` to the API's internal HTTPS FQDN               |
 | `fincore-api` (internal only)        | Central India       | Express API + in-process job workers; start-up runs roles, migrations, seed |
 | `fincore-analytics` (internal only)  | Central India       | FastAPI analytics, service-token protected                                  |
 | Container registry `fincorevv708d1`  | Central India       | Basic SKU; images pushed by GitHub Actions (OIDC)                           |
@@ -33,11 +33,11 @@ Plus non-secret names: `RG`, `ACR`, `PG`, `PG_ADMIN`. They are passed to Contain
 
 ## Recreating from scratch (summary of what was run)
 
-1. `az group create -n fincore-rg -l centralindia`, then ACR Basic and `az containerapp env create --logs-destination none`.
+1. `az group create -n fincore-rg -l centralindia`, then ACR Basic and `az containerapp env create --environment-mode ConsumptionOnly --logs-destination none` (the CLI default is the restricted "Express" mode, which has no managed identity).
 2. Create the Postgres Flexible Server (B1ms, v16, `--public-access 0.0.0.0`) in `indiasouthcentral`, and set `azure.extensions=CITEXT,PGCRYPTO`.
 3. As the admin user, run `CREATE DATABASE fincore` so the admin owns it (needed for migrations on PostgreSQL 15+).
 4. Set up the Entra app `fincore-github-acr-push`:
-   - a federated credential `repo:vibhashverma/Finecore:ref:refs/heads/main`;
+   - a federated credential for `repo:vibhashverma@272469251/Finecore@1474816838:ref:refs/heads/main` (GitHub now sends immutable IDs; the plain `repo:owner/name` form no longer matches);
    - **AcrPush** on the registry.
 
    This step needs an MFA sign-in (security defaults).

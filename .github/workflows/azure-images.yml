@@ -40,12 +40,12 @@ jobs:
       matrix:
         include:
           - { name: api, dockerfile: infra/docker/node-service.Dockerfile, args: "APP=api" }
-          # Next.js bakes rewrites at build time. The environment is an "express" one (no plain HTTP between apps), so
+          # Next.js bakes rewrites at build time. Apps call each other over internal HTTPS FQDNs (no plain HTTP), so
           # the web app calls the API's internal HTTPS FQDN (reachable only inside the environment).
           - {
               name: web,
               dockerfile: infra/docker/web.Dockerfile,
-              args: "API_INTERNAL_URL=https://fincore-api.internal.delightfulglacier-f99e0bf1.centralindia.azurecontainerapps.io",
+              args: "API_INTERNAL_URL=https://fincore-api.internal.calmfield-636c2892.centralindia.azurecontainerapps.io",
             }
           - { name: analytics, dockerfile: infra/docker/analytics.Dockerfile, args: "" }
     steps:

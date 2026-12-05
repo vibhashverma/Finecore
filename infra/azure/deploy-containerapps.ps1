@@ -14,7 +14,7 @@
 param(
   [string]$EnvFile = "$HOME\.fincore\azure.env",
   [string]$Tag = "latest",
-  [string]$Environment = "fincore-env"
+  [string]$Environment = "fincore-cae"
 )
 $ErrorActionPreference = "Stop"
 $az = (Get-Command az -ErrorAction SilentlyContinue).Source
@@ -28,14 +28,19 @@ foreach ($k in "RG", "ACR", "PG", "PG_ADMIN", "PG_ADMIN_PASSWORD", "FINCORE_API_
   if (-not $E[$k]) { throw "missing $k in $EnvFile" }
 }
 $registry = "$($E.ACR).azurecr.io"
-# Express environments don't allow plain HTTP between apps: use the internal HTTPS FQDNs.
+# Apps call each other over internal HTTPS FQDNs (no plain HTTP inside the environment).
 $domain = & $az containerapp env show -g $E.RG -n $Environment --query properties.defaultDomain -o tsv
 $adminUrl = "postgres://$($E.PG_ADMIN):$([uri]::EscapeDataString($E.PG_ADMIN_PASSWORD))@$($E.PG).postgres.database.azure.com:5432/fincore?sslmode=require"
 
-function Invoke-Az { & $az @args; if ($LASTEXITCODE -ne 0) { throw "az $($args[0..2] -join ' ') failed" } }
+function Invoke-Az {
+  # PowerShell 5.1 turns any native stderr line (even a warning) into an error under "Stop": judge by exit code instead.
+  $ErrorActionPreference = "Continue"
+  & $az @args 2>&1 | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { $m = "$_".Trim(); if ($m) { Write-Host "  az: $m" } } else { $_ } }
+  if ($LASTEXITCODE -ne 0) { throw "az $($args[0..2] -join ' ') failed" } }
 function Test-App([string]$name) {
   # List instead of show: a missing app is not an error (PowerShell 5.1 turns native stderr into terminating errors).
-  $names = @(& $az containerapp list -g $E.RG --query "[].name" -o tsv)
+  $ErrorActionPreference = "Continue"
+  $names = @(& $az containerapp list -g $E.RG --query "[].name" -o tsv 2>$null)
   return $names -contains $name
 }
 

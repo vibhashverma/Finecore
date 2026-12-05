@@ -12,8 +12,8 @@
 
 **Decision.**
 
-- **Compute:** Azure Container Apps (Consumption) in Central India, environment `fincore-env`.
-  - Three apps; only `fincore-web` has public ingress. `fincore-api` and `fincore-analytics` use internal ingress and are reached by app name (`http://fincore-api`, `http://fincore-analytics`) inside the environment.
+- **Compute:** Azure Container Apps (Consumption) in Central India, environment `fincore-cae`.
+  - Three apps; only `fincore-web` has public ingress. `fincore-api` and `fincore-analytics` use internal ingress and are reached over internal HTTPS FQDNs (`https://<app>.internal.<env-domain>`) inside the environment. The environment is created with `--environment-mode ConsumptionOnly`: the CLI default "Express" mode supports neither managed identity nor `allowInsecure`.
   - All apps scale to zero (min 0, max 1).
 - **Database:** Azure Database for PostgreSQL Flexible Server 16, B1ms, in South India Central.
   - `azure.extensions` allow-lists `CITEXT,PGCRYPTO`.
@@ -21,7 +21,7 @@
   - The same `bootstrapManagedRoles()` + dbmate + seed start-up as ADR-015 (`dist/render-start.js`) runs; the API connects as `fincore_api`.
   - The firewall allows Azure services only.
 - **Images:** GitHub Actions (`azure-images.yml`) builds them and pushes to ACR Basic.
-  - GitHub authenticates with OIDC: Entra app `fincore-github-acr-push`, federated to `repo:vibhashverma/Finecore:ref:refs/heads/main`, with only **AcrPush** on the one registry. No credentials are stored in GitHub.
+  - GitHub authenticates with OIDC: Entra app `fincore-github-acr-push`, federated to this repo's `main` branch (GitHub's immutable-ID subject `repo:vibhashverma@272469251/Finecore@1474816838:ref:refs/heads/main`), with only **AcrPush** on the one registry. No credentials are stored in GitHub.
   - Apps pull with their system-assigned managed identity.
 - **Secrets:** generated locally into `~/.fincore/azure.env` (outside the repo) and set as Container Apps secrets by `infra/azure/deploy-containerapps.ps1`.
 
