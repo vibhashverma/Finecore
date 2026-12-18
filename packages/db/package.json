@@ -42,11 +42,11 @@
     "dbmate": "^2.38.2"
   },
   "devDependencies": {
-    "@types/node": "^22.20.7",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "embedded-postgres": "16.16.0-beta.19",
     "kysely-codegen": "^0.20.0",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "vitest": "^5.1.2"
   }
 }
